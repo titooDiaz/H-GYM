@@ -32,11 +32,12 @@ object QuotaManager {
 
     suspend fun recordOperation(quotaDao: QuotaDao, reads: Int = 0, writes: Int = 0, deletes: Int = 0) {
         val current = quotaDao.getQuotaMetrics().firstOrNull() ?: FirebaseQuotaEntity()
-        val pstCalendar = Calendar.getInstance(TimeZone.getTimeZone("PST"))
+        val pacificZone = TimeZone.getTimeZone("America/Los_Angeles")
+        val pstCalendar = Calendar.getInstance(pacificZone)
         val nowPst = pstCalendar.timeInMillis
 
-        // Reset if PST day changed
-        val lastResetCal = Calendar.getInstance(TimeZone.getTimeZone("PST")).apply {
+        // Reset if Pacific Time day changed (handles PST/PDT automatically)
+        val lastResetCal = Calendar.getInstance(pacificZone).apply {
             timeInMillis = current.lastResetPstTimestamp
         }
 

@@ -3,23 +3,42 @@ package com.titoodev.h_gym.util
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.net.Uri
 import androidx.core.content.FileProvider
+import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 
 object ImageUtils {
+
     /**
-     * Compresses a given image Uri down to <= 100 KB and saves permanently in filesDir/meal_photos/
+     * Compresses a given image Uri down to <= 100 KB with inSampleSize scaling and EXIF rotation,
+     * saving permanently in filesDir/meal_photos/.
      */
     fun compressImageTo100Kb(context: Context, imageUri: Uri): File? {
         return try {
-            val inputStream = context.contentResolver.openInputStream(imageUri) ?: return null
-            var bitmap = BitmapFactory.decodeStream(inputStream)
-            inputStream.close() ?: return null
+            // Step 1: Decode bounds only to calculate inSampleSize and prevent OutOfMemoryError
+            val options = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            context.contentResolver.openInputStream(imageUri)?.use { input ->
+                BitmapFactory.decodeStream(input, null, options)
+            }
 
-            // Resize dimensions if bitmap is large
+            options.inSampleSize = calculateInSampleSize(options, 1024, 1024)
+            options.inJustDecodeBounds = false
+
+            // Step 2: Decode scaled bitmap
+            var bitmap = context.contentResolver.openInputStream(imageUri)?.use { input ->
+                BitmapFactory.decodeStream(input, null, options)
+            } ?: return null
+
+            // Step 3: Handle EXIF orientation rotation
+            bitmap = rotateBitmapIfRequired(context, imageUri, bitmap)
+
+            // Step 4: Scale down dimensions if needed
             val maxDimension = 1024
             if (bitmap.width > maxDimension || bitmap.height > maxDimension) {
                 val scale = maxDimension.toFloat() / Math.max(bitmap.width, bitmap.height)
@@ -31,6 +50,7 @@ object ImageUtils {
                 )
             }
 
+            // Step 5: Compress quality iteratively
             var quality = 90
             val outputStream = ByteArrayOutputStream()
             do {
@@ -44,15 +64,53 @@ object ImageUtils {
             }
 
             val compressedFile = File(photosDir, "meal_${System.currentTimeMillis()}.jpg")
-            val fileOutputStream = FileOutputStream(compressedFile)
-            fileOutputStream.write(outputStream.toByteArray())
-            fileOutputStream.flush()
-            fileOutputStream.close()
+            FileOutputStream(compressedFile).use { fos ->
+                fos.write(outputStream.toByteArray())
+                fos.flush()
+            }
+
+            // Clean temporary camera files
+            clearTempCameraFiles(context)
 
             compressedFile
         } catch (e: Exception) {
             e.printStackTrace()
             null
+        }
+    }
+
+    private fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
+        val (height: Int, width: Int) = options.outHeight to options.outWidth
+        var inSampleSize = 1
+
+        if (height > reqHeight || width > reqWidth) {
+            val halfHeight: Int = height / 2
+            val halfWidth: Int = width / 2
+
+            while (halfHeight / inSampleSize >= reqHeight && halfWidth / inSampleSize >= reqWidth) {
+                inSampleSize *= 2
+            }
+        }
+        return inSampleSize
+    }
+
+    private fun rotateBitmapIfRequired(context: Context, uri: Uri, bitmap: Bitmap): Bitmap {
+        return try {
+            val inputStream = context.contentResolver.openInputStream(uri) ?: return bitmap
+            val exif = ExifInterface(inputStream)
+            val orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+            inputStream.close()
+
+            val matrix = Matrix()
+            when (orientation) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+                ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+                ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+                else -> return bitmap
+            }
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        } catch (e: Exception) {
+            bitmap
         }
     }
 
@@ -75,6 +133,21 @@ object ImageUtils {
         } catch (e: Exception) {
             e.printStackTrace()
             null
+        }
+    }
+
+    /**
+     * Cleans temporary camera files in cacheDir
+     */
+    fun clearTempCameraFiles(context: Context) {
+        try {
+            context.cacheDir.listFiles()?.forEach { file ->
+                if (file.name.startsWith("camera_temp_") && file.extension == "jpg") {
+                    file.delete()
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 }

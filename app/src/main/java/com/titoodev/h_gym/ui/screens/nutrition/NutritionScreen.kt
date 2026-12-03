@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -44,6 +45,7 @@ fun NutritionScreen(
     }
 
     val foodLogsState by viewModel.foodLogsState.collectAsState()
+    val allFoodLogsState by viewModel.allFoodLogsState.collectAsState()
 
     var foodName by remember { mutableStateOf("") }
     var caloriesText by remember { mutableStateOf("") }
@@ -69,7 +71,7 @@ fun NutritionScreen(
         }
     }
 
-    val mealCategories = listOf("Desayuno", "Almuerzo", "Cena", "Merienda", "Snack")
+    val mealCategories = listOf("Desayuno", "Almuerzo", "Cena", "Merienda", "Otro")
 
     LazyColumn(
         modifier = Modifier
@@ -78,255 +80,265 @@ fun NutritionScreen(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-            // Privacy Shield Notice Card
-            item {
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "🔒 Privacidad Absoluta Nutricional",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Tus alimentos, calorías y fotografías de comidas se guardan exclusivamente en la memoria privada de tu teléfono. Jamás se suben a la nube ni se comparten.",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                        )
-                    }
-                }
-            }
-
-            // Total Calories Today Card
-            item {
-                Card(
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Text(text = "Total Calorías de Fecha Seleccionada", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                        Spacer(modifier = Modifier.height(4.dp))
-                        val totalCalories = foodLogsState.sumOf { it.calories }
-                        Text(
-                            text = "$totalCalories kcal",
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            }
-
-            // Log New Meal Form Card
-            item {
-                Card(
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(text = "Registrar Comida", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-
-                        OutlinedTextField(
-                            value = foodName,
-                            onValueChange = { foodName = it },
-                            label = { Text("Nombre del alimento") },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-
-                        OutlinedTextField(
-                            value = caloriesText,
-                            onValueChange = { caloriesText = it },
-                            label = { Text("Calorías estimadas (kcal)") },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-
-                        OutlinedTextField(
-                            value = descriptionText,
-                            onValueChange = { descriptionText = it },
-                            label = { Text("Descripción / Notas opcionales") },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-
-                        Text("Clasificación de Comida", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            mealCategories.forEach { cat ->
-                                FilterChip(
-                                    selected = selectedMealType == cat,
-                                    onClick = {
-                                        haptics.performClick()
-                                        selectedMealType = cat
-                                    },
-                                    label = { Text(cat, fontSize = 12.sp) }
-                                )
-                            }
-                        }
-
-                        // Photo Selector Buttons
-                        Text("Fotografía Nutricional (Compresión <= 100 KB)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    haptics.performClick()
-                                    val pair = ImageUtils.createTempCameraUri(context)
-                                    if (pair != null) {
-                                        tempCameraUri = pair.second
-                                        cameraLauncher.launch(pair.second)
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Default.CameraAlt, contentDescription = null)
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Cámara", fontSize = 13.sp)
-                            }
-
-                            OutlinedButton(
-                                onClick = {
-                                    haptics.performClick()
-                                    galleryLauncher.launch("image/*")
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Default.PhotoLibrary, contentDescription = null)
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Galería", fontSize = 13.sp)
-                            }
-                        }
-
-                        if (selectedPhotoUri != null) {
-                            Text(
-                                text = "✓ Foto capturada / seleccionada",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-
-                        Button(
-                            onClick = {
-                                val caloriesVal = caloriesText.toIntOrNull() ?: 0
-                                if (foodName.isNotBlank() && caloriesVal > 0) {
-                                    haptics.performSuccess()
-                                    viewModel.saveMeal(
-                                        mealType = selectedMealType,
-                                        foodName = foodName,
-                                        calories = caloriesVal,
-                                        description = descriptionText.ifBlank { null },
-                                        photoUri = selectedPhotoUri,
-                                        timestamp = selectedDateTimestamp
-                                    )
-
-                                    // Reset form
-                                    foodName = ""
-                                    caloriesText = ""
-                                    descriptionText = ""
-                                    selectedPhotoUri = null
-                                }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(50.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Guardar Comida en Room", fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-
-            // Food Log List Header
-            item {
-                Text(
-                    text = "Historial del Día Seleccionado",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-
-            if (foodLogsState.isEmpty()) {
-                item {
+        // Privacy Shield Notice Card
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Aún no has registrado alimentos para este día.",
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                        text = "🔒 Privacidad Absoluta Nutricional",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Tus alimentos, calorías y fotografías de comidas se guardan exclusivamente en la memoria privada de tu teléfono. Jamás se suben a la nube ni se comparten.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                     )
                 }
-            } else {
-                items(foodLogsState) { log ->
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                if (log.localPhotoPath != null) {
-                                    Image(
-                                        painter = rememberAsyncImagePainter(File(log.localPhotoPath)),
-                                        contentDescription = "Foto Alimento",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(52.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                    )
-                                }
-                                Column {
-                                    Text(text = log.foodName, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(text = "${log.mealType} • ${log.calories} kcal", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-                                    if (!log.description.isNullOrBlank()) {
-                                        Text(text = log.description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                                    }
-                                }
-                            }
+            }
+        }
 
-                            IconButton(
+        // Total Calories Today & Average Card
+        item {
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(text = "Total Calorías de Fecha Seleccionada", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    Spacer(modifier = Modifier.height(4.dp))
+                    val totalCalories = foodLogsState.sumOf { it.calories }
+                    Text(
+                        text = "$totalCalories kcal",
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    val last7DaysLogs = remember(allFoodLogsState) {
+                        val sevenDaysAgo = System.currentTimeMillis() - (7L * 24 * 3600 * 1000)
+                        allFoodLogsState.filter { it.timestamp >= sevenDaysAgo }
+                    }
+                    val dailyAvg = if (last7DaysLogs.isNotEmpty()) (last7DaysLogs.sumOf { it.calories } / 7) else totalCalories
+                    Text(
+                        text = "Promedio Diario (Últimos 7 Días): $dailyAvg kcal/día",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+                }
+            }
+        }
+
+        // Log New Meal Form Card
+        item {
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(text = "Registrar Comida", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+
+                    OutlinedTextField(
+                        value = foodName,
+                        onValueChange = { foodName = it },
+                        label = { Text("Nombre del alimento") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    OutlinedTextField(
+                        value = caloriesText,
+                        onValueChange = { caloriesText = it },
+                        label = { Text("Calorías estimadas (kcal)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    OutlinedTextField(
+                        value = descriptionText,
+                        onValueChange = { descriptionText = it },
+                        label = { Text("Descripción / Notas opcionales") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    Text("Clasificación de Comida (5 Categorías Exactas)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(mealCategories) { cat ->
+                            FilterChip(
+                                selected = selectedMealType == cat,
                                 onClick = {
                                     haptics.performClick()
-                                    viewModel.deleteMeal(log.id)
+                                    selectedMealType = cat
+                                },
+                                label = { Text(cat, fontSize = 12.sp) }
+                            )
+                        }
+                    }
+
+                    // Photo Selector Buttons
+                    Text("Fotografía Nutricional (Compresión <= 100 KB)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                haptics.performClick()
+                                val pair = ImageUtils.createTempCameraUri(context)
+                                if (pair != null) {
+                                    tempCameraUri = pair.second
+                                    cameraLauncher.launch(pair.second)
                                 }
-                            ) {
-                                Icon(Icons.Default.Delete, contentDescription = "Eliminar", tint = MaterialTheme.colorScheme.error)
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Default.CameraAlt, contentDescription = null)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Cámara", fontSize = 13.sp)
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                haptics.performClick()
+                                galleryLauncher.launch("image/*")
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Default.PhotoLibrary, contentDescription = null)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Galería", fontSize = 13.sp)
+                        }
+                    }
+
+                    if (selectedPhotoUri != null) {
+                        Text(
+                            text = "✓ Foto capturada / seleccionada",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            val caloriesVal = caloriesText.toIntOrNull() ?: 0
+                            if (foodName.isNotBlank() && caloriesVal > 0) {
+                                haptics.performSuccess()
+                                viewModel.saveMeal(
+                                    mealType = selectedMealType,
+                                    foodName = foodName,
+                                    calories = caloriesVal,
+                                    description = descriptionText.ifBlank { null },
+                                    photoUri = selectedPhotoUri,
+                                    timestamp = selectedDateTimestamp
+                                )
+
+                                // Reset form
+                                foodName = ""
+                                caloriesText = ""
+                                descriptionText = ""
+                                selectedPhotoUri = null
                             }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Guardar Comida en Room", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        // Food Log List Header
+        item {
+            Text(
+                text = "Historial del Día Seleccionado",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+
+        if (foodLogsState.isEmpty()) {
+            item {
+                Text(
+                    text = "Aún no has registrado alimentos para este día.",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                )
+            }
+        } else {
+            items(foodLogsState) { log ->
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            if (log.localPhotoPath != null) {
+                                Image(
+                                    painter = rememberAsyncImagePainter(File(log.localPhotoPath)),
+                                    contentDescription = "Foto Alimento",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                )
+                            }
+                            Column {
+                                Text(text = log.foodName, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(text = "${log.mealType} • ${log.calories} kcal", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                                if (!log.description.isNullOrBlank()) {
+                                    Text(text = log.description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                }
+                            }
+                        }
+
+                        IconButton(
+                            onClick = {
+                                haptics.performClick()
+                                viewModel.deleteMeal(log.id)
+                            }
+                        ) {
+                            Icon(Icons.Default.Delete, contentDescription = "Eliminar", tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
             }
         }
+    }
 }

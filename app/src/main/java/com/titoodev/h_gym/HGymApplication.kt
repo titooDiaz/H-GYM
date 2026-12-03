@@ -44,5 +44,7 @@ class HGymApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        com.titoodev.h_gym.util.NotificationHelper.createNotificationChannels(this)
+        com.titoodev.h_gym.data.sync.SyncWorker.schedulePeriodicSync(this)
     }
 }

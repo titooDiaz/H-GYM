@@ -2,6 +2,10 @@
 
 H-GYM es una aplicación móvil Android minimalista, moderna y privada orientada al entrenamiento de fuerza, nutrición, evolución física y comunidad.
 
+## 🔒 Privacidad Estricta y Decisión Técnica sobre Nutrición
+- **Almacenamiento 100% Local**: Todos los registros de alimentación, calorías, macros y fotografías de comidas residen **exclusivamente en la base de datos interna Room y la memoria privada del teléfono**. Jamás se transmiten a Cloud Firestore, backups en la nube ni grupos de comunidad.
+- **Transparencia en Registro de Nutrición**: Se mantiene el registro manual exacto de calorías y fotos. Las soluciones de estimación por visión por computadora mediante IA en la nube requieren planes de pago (OpenAI/Cloud Vision) que violarían la premisa de gratuidad (Plan Spark) y la privacidad absoluta. Las alternativas de IA On-Device requieren modelos pesados (>150MB) con estimaciones no exactas, por lo que el registro manual transparente garantiza exactitud, velocidad y gratuidad total.
+
 ## 🚀 Guía de Configuración de Firebase (Para Desarrolladores / Usuarios)
 
 H-GYM utiliza **Firebase Authentication (Google Sign-In)** y **Cloud Firestore** bajo el plan gratuito **Spark** para la sincronización colaborativa y social (grupos, retos y rankings). Ningún dato privado (como alimentación o fotografías corporales) sale jamás del dispositivo del usuario.
@@ -49,7 +53,8 @@ Para compilar y ejecutar tu propia instancia de H-GYM con tu propio proyecto de 
 
 ## 🛠️ Tecnologías y Arquitectura
 - **Kotlin & Jetpack Compose** (UI minimalista inspirada en Apple / iOS).
-- **MVVM + Clean Architecture**.
+- **MVVM + Clean Architecture + Layered Domain**.
 - **Room (SQLite)** como base de datos local principal (*Offline-First*).
+- **ExifInterface & BitmapFactory inSampleSize** para decodificación eficiente y prevención de OOM.
 - **WorkManager** para sincronización automática en segundo plano.
 - **Credential Manager & Firebase Auth** para autenticación segura con Google.

@@ -24,6 +24,8 @@ import kotlinx.coroutines.launch
         FoodLogEntity::class,
         FirebaseQuotaEntity::class,
         SyncOutboxEntity::class,
+        EvolutionPhotoEntity::class,
+        CommunityGroupEntity::class,
     ],
     version = 1,
     exportSchema = true
@@ -37,6 +39,8 @@ abstract class HGymDatabase : RoomDatabase() {
     abstract fun foodDao(): FoodDao
     abstract fun quotaDao(): QuotaDao
     abstract fun syncOutboxDao(): SyncOutboxDao
+    abstract fun evolutionPhotoDao(): EvolutionPhotoDao
+    abstract fun communityGroupDao(): CommunityGroupDao
 
     companion object {
         @Volatile

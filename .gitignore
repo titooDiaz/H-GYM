@@ -26,29 +26,32 @@ firebase-adminsdk*.json
 *.keystore
 *.p12
 *.pem
+*.key
+*.pf2
+*.pfx
 signing.properties
 secrets.properties
 credentials.properties
 release.properties
 publish.properties
 apikey.properties
-*.pfx
+*.env
+*.secret
+
+# ==========================================
+# PRIVATE USER PHOTOS & LOCAL MEDIA
+# ==========================================
+**/meal_photos/
+**/evolution_photos/
+*.jpg
+*.jpeg
+*.png
+*.webp
 
 # ==========================================
 # ANDROID STUDIO & IDE USER PREFERENCES / CACHES
 # ==========================================
-.idea/caches/
-.idea/libraries/
-.idea/modules.xml
-.idea/workspace.xml
-.idea/navEditor.xml
-.idea/assetWizardSettings.xml
-.idea/deploymentTargetSelector.xml
-.idea/compiler.xml
-.idea/gradle.xml
-.idea/watcherSettings.xml
-.idea/shelf/
-.idea/dictionaries/
+.idea/
 .kotlin/
 captures/
 .externalNativeBuild/
