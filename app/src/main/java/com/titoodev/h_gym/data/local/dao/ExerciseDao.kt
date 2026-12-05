@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ExerciseDao {
+    @Query("SELECT * FROM exercises WHERE deletedAt IS NULL AND (uid IS NULL OR uid = :uid) ORDER BY muscleGroup ASC, name ASC")
+    fun getAllExercisesByUid(uid: String): Flow<List<ExerciseEntity>>
+
     @Query("SELECT * FROM exercises WHERE deletedAt IS NULL ORDER BY muscleGroup ASC, name ASC")
     fun getAllExercises(): Flow<List<ExerciseEntity>>
 

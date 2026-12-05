@@ -7,6 +7,7 @@ import java.util.UUID
 @Entity(tableName = "food_logs")
 data class FoodLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val uid: String = "local_guest",
     val mealType: String,
     val foodName: String,
     val calories: Int,

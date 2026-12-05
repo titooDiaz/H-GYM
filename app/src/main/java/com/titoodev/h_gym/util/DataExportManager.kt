@@ -1,6 +1,8 @@
 package com.titoodev.h_gym.util
 
 import android.content.Context
+import android.content.Intent
+import androidx.core.content.FileProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.titoodev.h_gym.data.local.database.HGymDatabase
@@ -15,17 +17,19 @@ import java.io.File
 object DataExportManager {
 
     /**
-     * Exports all local Room database contents (User profile, Measurements, Workouts, Exercises, Food Logs)
-     * into a JSON file in the app's files directory for user backup/export.
+     * Exports all local Room database contents into a formatted JSON file in filesDir.
      */
     suspend fun exportUserDataToJson(context: Context): File = withContext(Dispatchers.IO) {
         val db = HGymDatabase.getDatabase(context)
 
         val user = db.userDao().getUser().firstOrNull()
-        val measurements = db.bodyMeasurementDao().getAllMeasurements().firstOrNull() ?: emptyList()
-        val workouts = db.workoutDao().getAllWorkoutsWithSets().firstOrNull() ?: emptyList()
-        val exercises = db.exerciseDao().getAllExercises().firstOrNull() ?: emptyList()
-        val foodLogs = db.foodDao().getAllFoodLogs().firstOrNull() ?: emptyList()
+        val uid = user?.uid ?: "local_guest"
+
+        val measurements = db.bodyMeasurementDao().getAllMeasurementsByUid(uid).firstOrNull() ?: emptyList()
+        val workouts = db.workoutDao().getAllWorkoutsWithSetsByUid(uid).firstOrNull() ?: emptyList()
+        val exercises = db.exerciseDao().getAllExercisesByUid(uid).firstOrNull() ?: emptyList()
+        val foodLogs = db.foodDao().getAllFoodLogsByUid(uid).firstOrNull() ?: emptyList()
+        val profileHistory = db.userProfileHistoryDao().getProfileHistory(uid).firstOrNull() ?: emptyList()
 
         val rootJson = JSONObject()
 
@@ -47,7 +51,7 @@ object DataExportManager {
             rootJson.put("userProfile", userJson)
         }
 
-        // Measurements Array
+        // Measurements
         val mArray = JSONArray()
         for (m in measurements) {
             mArray.put(JSONObject().apply {
@@ -65,7 +69,7 @@ object DataExportManager {
         }
         rootJson.put("bodyMeasurements", mArray)
 
-        // Exercises Array
+        // Exercises
         val exArray = JSONArray()
         for (e in exercises) {
             exArray.put(JSONObject().apply {
@@ -79,7 +83,7 @@ object DataExportManager {
         }
         rootJson.put("exercises", exArray)
 
-        // Workouts Array
+        // Workouts
         val wArray = JSONArray()
         for (wWithSets in workouts) {
             val w = wWithSets.workout
@@ -90,6 +94,8 @@ object DataExportManager {
                     put("setNumber", s.setNumber)
                     put("weight", s.weight)
                     put("reps", s.reps)
+                    put("rirOrRpe", s.rirOrRpe ?: 0f)
+                    put("restSeconds", s.restSeconds ?: 0)
                     put("durationSeconds", s.durationSeconds)
                     put("unit", s.unit)
                     put("notes", s.notes ?: "")
@@ -105,7 +111,7 @@ object DataExportManager {
         }
         rootJson.put("workouts", wArray)
 
-        // Food Logs Array
+        // Food Logs
         val fArray = JSONArray()
         for (f in foodLogs) {
             fArray.put(JSONObject().apply {
@@ -118,13 +124,47 @@ object DataExportManager {
         }
         rootJson.put("foodLogs", fArray)
 
+        // Profile Audit History
+        val hArray = JSONArray()
+        for (h in profileHistory) {
+            hArray.put(JSONObject().apply {
+                put("fieldName", h.fieldName)
+                put("previousValue", h.previousValue ?: "")
+                put("newValue", h.newValue)
+                put("timestamp", h.timestamp)
+            })
+        }
+        rootJson.put("profileHistory", hArray)
+
         val exportFile = File(context.filesDir, "hgym_export_${System.currentTimeMillis()}.json")
         exportFile.writeText(rootJson.toString(2))
         exportFile
     }
 
     /**
-     * Purges local Room database tables and deletes Firestore documents if user is logged in.
+     * Opens Android Native Share Sheet for the exported JSON backup file.
+     */
+    fun shareExportedFile(context: Context, file: File) {
+        try {
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                file
+            )
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/json"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(intent, "Compartir Copia de Seguridad H-GYM"))
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    /**
+     * Purges local Room database tables and deletes Firestore documents if user is logged in,
+     * as well as deleting physical photos files.
      */
     suspend fun deleteUserAccountAndData(context: Context) = withContext(Dispatchers.IO) {
         val auth = FirebaseAuth.getInstance()
@@ -141,6 +181,14 @@ object DataExportManager {
         }
 
         val db = HGymDatabase.getDatabase(context)
-        db.userDao().clearUsers()
+        db.clearAllTables()
+
+        // Delete local physical photos
+        try {
+            File(context.filesDir, "meal_photos").deleteRecursively()
+            File(context.filesDir, "evolution_photos").deleteRecursively()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 }

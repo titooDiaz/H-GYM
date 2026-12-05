@@ -7,6 +7,7 @@ import java.util.UUID
 @Entity(tableName = "exercises")
 data class ExerciseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val uid: String? = null,
     val name: String,
     val muscleGroup: String,
     val secondaryMuscles: String? = null,

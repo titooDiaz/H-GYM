@@ -26,19 +26,49 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     val latestMeasurementState: StateFlow<BodyMeasurementEntity?> = repository.latestMeasurementFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
+    fun updateUserProfile(
+        name: String,
+        sex: String?,
+        height: Float?,
+        goals: String,
+        preferredTrainingType: String
+    ) {
+        viewModelScope.launch {
+            val user = userState.value ?: return@launch
+            val updatedUser = user.copy(
+                name = name,
+                sex = sex,
+                height = height,
+                goals = goals,
+                preferredTrainingType = preferredTrainingType,
+                updatedAt = System.currentTimeMillis()
+            )
+            repository.saveUser(updatedUser)
+
+            val history = UserProfileHistoryEntity(
+                uid = user.uid,
+                fieldName = "perfil",
+                previousValue = "${user.name} (${user.preferredTrainingType})",
+                newValue = "$name ($preferredTrainingType)",
+                timestamp = System.currentTimeMillis()
+            )
+            repository.recordProfileHistoryChange(history)
+
+            com.titoodev.h_gym.data.sync.CloudSyncManager.syncLocalDataToCloud(getApplication())
+        }
+    }
+
     fun updateWeight(newWeight: Float) {
         viewModelScope.launch {
             val user = userState.value ?: return@launch
             val oldWeight = user.currentWeight ?: 0f
 
-            // Update user entity
             val updatedUser = user.copy(
                 currentWeight = newWeight,
                 updatedAt = System.currentTimeMillis()
             )
             repository.saveUser(updatedUser)
 
-            // Record immutable measurement entry in Room
             val newMeasurement = BodyMeasurementEntity(
                 uid = user.uid,
                 weight = newWeight,
@@ -46,7 +76,6 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
             )
             repository.addMeasurement(newMeasurement)
 
-            // Record immutable history audit
             val history = UserProfileHistoryEntity(
                 uid = user.uid,
                 fieldName = "currentWeight",

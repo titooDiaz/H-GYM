@@ -18,11 +18,13 @@ import java.util.UUID
     ],
     indices = [
         Index(value = ["workoutId"]),
-        Index(value = ["exerciseId"])
+        Index(value = ["exerciseId"]),
+        Index(value = ["uid"])
     ]
 )
 data class WorkoutSetEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val uid: String = "local_guest",
     val workoutId: Long,
     val exerciseId: Long,
     val setNumber: Int,

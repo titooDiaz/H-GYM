@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,12 +25,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.firebase.auth.FirebaseAuth
-import com.titoodev.h_gym.data.local.entities.UserProfileHistoryEntity
 import com.titoodev.h_gym.ui.components.DuolingoButton
 import com.titoodev.h_gym.ui.components.DuolingoCard
 import com.titoodev.h_gym.ui.components.DuolingoRed
 import com.titoodev.h_gym.ui.components.DuolingoRedDark
 import com.titoodev.h_gym.ui.components.rememberHGymHaptics
+import com.titoodev.h_gym.util.DataExportManager
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -53,6 +54,14 @@ fun ProfileScreen(
 
     var newWeightInput by remember { mutableStateOf("") }
     var showWeightDialog by remember { mutableStateOf(false) }
+
+    var editNameInput by remember { mutableStateOf("") }
+    var editHeightInput by remember { mutableStateOf("") }
+    var editSexInput by remember { mutableStateOf("Masculino") }
+    var editStyleInput by remember { mutableStateOf("Hipertrofia") }
+    var editGoalsInput by remember { mutableStateOf("") }
+    var showEditProfileDialog by remember { mutableStateOf(false) }
+
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
@@ -75,6 +84,23 @@ fun ProfileScreen(
                         .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        IconButton(onClick = {
+                            haptics.performClick()
+                            editNameInput = userName
+                            editHeightInput = userState?.height?.toString() ?: ""
+                            editSexInput = userState?.sex ?: "Masculino"
+                            editStyleInput = userState?.preferredTrainingType ?: "Hipertrofia"
+                            editGoalsInput = userState?.goals ?: ""
+                            showEditProfileDialog = true
+                        }) {
+                            Icon(Icons.Default.Edit, contentDescription = "Editar Perfil", tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+
                     Box(
                         modifier = Modifier
                             .size(72.dp)
@@ -165,7 +191,7 @@ fun ProfileScreen(
                         onClick = {
                             haptics.performSuccess()
                             viewModel.exportData { file ->
-                                Toast.makeText(context, "Copia local exportada en: ${file.name}", Toast.LENGTH_LONG).show()
+                                DataExportManager.shareExportedFile(context, file)
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -173,7 +199,7 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Exportar Copia de Seguridad JSON")
+                        Text("Exportar y Compartir Respaldo JSON")
                     }
 
                     Button(
@@ -230,6 +256,63 @@ fun ProfileScreen(
                 }
             }
         }
+    }
+
+    // Edit Profile Details Dialog
+    if (showEditProfileDialog) {
+        AlertDialog(
+            onDismissRequest = { showEditProfileDialog = false },
+            title = { Text("Editar Datos de Perfil", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = editNameInput,
+                        onValueChange = { editNameInput = it },
+                        label = { Text("Nombre") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                    OutlinedTextField(
+                        value = editHeightInput,
+                        onValueChange = { editHeightInput = it },
+                        label = { Text("Altura (cm)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                    OutlinedTextField(
+                        value = editGoalsInput,
+                        onValueChange = { editGoalsInput = it },
+                        label = { Text("Objetivos") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                DuolingoButton(
+                    text = "Guardar",
+                    onClick = {
+                        if (editNameInput.isNotBlank()) {
+                            haptics.performSuccess()
+                            viewModel.updateUserProfile(
+                                name = editNameInput,
+                                sex = editSexInput,
+                                height = editHeightInput.toFloatOrNull(),
+                                goals = editGoalsInput,
+                                preferredTrainingType = editStyleInput
+                            )
+                            showEditProfileDialog = false
+                        }
+                    },
+                    modifier = Modifier.width(120.dp)
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditProfileDialog = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 
     // Weight Update Dialog

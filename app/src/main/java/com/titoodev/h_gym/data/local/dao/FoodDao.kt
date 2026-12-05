@@ -9,8 +9,14 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface FoodDao {
+    @Query("SELECT * FROM food_logs WHERE uid = :uid AND deletedAt IS NULL ORDER BY timestamp DESC")
+    fun getAllFoodLogsByUid(uid: String): Flow<List<FoodLogEntity>>
+
     @Query("SELECT * FROM food_logs WHERE deletedAt IS NULL ORDER BY timestamp DESC")
     fun getAllFoodLogs(): Flow<List<FoodLogEntity>>
+
+    @Query("SELECT * FROM food_logs WHERE uid = :uid AND deletedAt IS NULL AND timestamp BETWEEN :startTimestamp AND :endTimestamp ORDER BY timestamp DESC")
+    fun getFoodLogsForDateRangeByUid(uid: String, startTimestamp: Long, endTimestamp: Long): Flow<List<FoodLogEntity>>
 
     @Query("SELECT * FROM food_logs WHERE deletedAt IS NULL AND timestamp BETWEEN :startTimestamp AND :endTimestamp ORDER BY timestamp DESC")
     fun getFoodLogsForDateRange(startTimestamp: Long, endTimestamp: Long): Flow<List<FoodLogEntity>>
